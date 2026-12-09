@@ -6,8 +6,6 @@ public record RecordHeader(
         int length,
         int uncompressedLength
 ) {
-    public static final int HEADER_BODY_SIZE = 5 + 1 + 4 + 4;
-
     public RecordHeader {
         if(dataType == null || dataType.length() != 5) {
             throw new IllegalArgumentException("Invalid type: " + dataType);
