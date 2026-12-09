@@ -54,14 +54,14 @@ public final class SbfUtils {
         return new SbfHeader(formatVersion, flags, contentType, compression);
     }
 
-    public static void writeRecordDataHeader(DataOutputStream out, RecordDataHeader header) throws IOException {
+    public static void writeRecordDataHeader(DataOutputStream out, RecordHeader header) throws IOException {
         out.write(header.dataType().getBytes(StandardCharsets.US_ASCII));
         out.writeByte(header.compression());
         out.writeInt(header.length());
         out.writeInt(header.uncompressedLength());
     }
 
-    public static RecordDataHeader readRecordDataHeader(DataInputStream in) throws IOException {
+    public static RecordHeader readRecordDataHeader(DataInputStream in) throws IOException {
         byte[] type = new byte[5];
         in.readFully(type);
         String dataType = new String(type, StandardCharsets.US_ASCII);
@@ -69,6 +69,6 @@ public final class SbfUtils {
         int length = in.readInt();
         int uncompressedLength = in.readInt();
 
-        return new RecordDataHeader(dataType, compression, length, uncompressedLength);
+        return new RecordHeader(dataType, compression, length, uncompressedLength);
     }
 }

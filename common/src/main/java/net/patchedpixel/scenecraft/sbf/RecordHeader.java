@@ -1,6 +1,6 @@
 package net.patchedpixel.scenecraft.sbf;
 
-public record RecordDataHeader(
+public record RecordHeader(
         String dataType,
         int compression,
         int length,
@@ -8,7 +8,7 @@ public record RecordDataHeader(
 ) {
     public static final int HEADER_BODY_SIZE = 5 + 1 + 4 + 4;
 
-    public RecordDataHeader {
+    public RecordHeader {
         if(dataType == null || dataType.length() != 5) {
             throw new IllegalArgumentException("Invalid type: " + dataType);
         }
