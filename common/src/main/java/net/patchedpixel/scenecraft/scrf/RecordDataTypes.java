@@ -11,6 +11,8 @@ public enum RecordDataTypes {
     CUSTOM("CUSTM"),
     UNKNOWN("UNKWN");
 
+    public static final int CODE_LENGTH = 5;
+
     private static final RecordDataTypes[] VALUES = values();
 
     private final String code;
@@ -18,7 +20,7 @@ public enum RecordDataTypes {
     private final long key;
 
     RecordDataTypes(String code) {
-        if(code.length() != 5 || !code.chars().allMatch(c -> c < 128)) {
+        if (code.length() != CODE_LENGTH || !code.chars().allMatch(c -> c < 128)) {
             throw new IllegalArgumentException("Type code must be 5 ASCII chars: " + code);
         }
         this.code = code;
@@ -34,8 +36,27 @@ public enum RecordDataTypes {
         return codeBytes;
     }
 
-    public static long pack(byte[] bytes) {
-        // TODO for do
-        return 1000; // TODO this for do too
+    // Packs 5 bytes to long
+    private static long pack(byte[] bytes) {
+        long result = 0;
+        for (byte b : bytes) {
+            result = (result << 8) | (b & 0xFF);
+        }
+
+        return result;
+    }
+
+    public static RecordDataTypes fromBytes(byte[] bytes) {
+        if (bytes.length != CODE_LENGTH) {
+            return UNKNOWN;
+        }
+        long key = pack(bytes);
+        for (RecordDataTypes type : VALUES) {
+            if (type.key == key) {
+                return type;
+            }
+        }
+
+        return UNKNOWN;
     }
 }

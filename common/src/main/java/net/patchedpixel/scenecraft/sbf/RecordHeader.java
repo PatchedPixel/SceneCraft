@@ -1,18 +1,17 @@
 package net.patchedpixel.scenecraft.sbf;
 
+import net.patchedpixel.scenecraft.scrf.RecordDataTypes;
+
+import java.util.Objects;
+
 public record RecordHeader(
-        String dataType,
+        RecordDataTypes type,
         int compression,
         int length,
         int uncompressedLength
 ) {
     public RecordHeader {
-        if(dataType == null || dataType.length() != 5) {
-            throw new IllegalArgumentException("Invalid type: " + dataType);
-        }
-        if(!dataType.chars().allMatch(c -> c < 128)) {
-            throw new IllegalArgumentException("Type must be ASCII: " + dataType);
-        }
+        Objects.requireNonNull(type, "Record type is null");
         if(compression > SbfFormat.COMPRESSION_ZSTD || compression < 0) {
             throw new IllegalArgumentException("Invalid compression mode: " + compression);
         }

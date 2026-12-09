@@ -1,5 +1,7 @@
 package net.patchedpixel.scenecraft.sbf;
 
+import net.patchedpixel.scenecraft.scrf.RecordDataTypes;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -55,20 +57,24 @@ public final class SbfUtils {
     }
 
     public static void writeRecordDataHeader(DataOutputStream out, RecordHeader header) throws IOException {
-        out.write(header.dataType().getBytes(StandardCharsets.US_ASCII));
+        if (header.type() == RecordDataTypes.UNKNOWN) {
+            throw new IllegalArgumentException("Cannot write UNKNOWN record type");
+        }
+
+        out.write(header.type().codeBytes());
         out.writeByte(header.compression());
         out.writeInt(header.length());
         out.writeInt(header.uncompressedLength());
     }
 
     public static RecordHeader readRecordDataHeader(DataInputStream in) throws IOException {
-        byte[] typeBytes = new byte[5];
+        byte[] typeBytes = new byte[RecordDataTypes.CODE_LENGTH];
         in.readFully(typeBytes);
-        String dataType = new String(typeBytes, StandardCharsets.US_ASCII);
+        RecordDataTypes type = RecordDataTypes.fromBytes(typeBytes);
         int compression = in.readUnsignedByte();
         int length = in.readInt();
         int uncompressedLength = in.readInt();
 
-        return new RecordHeader(dataType, compression, length, uncompressedLength);
+        return new RecordHeader(type, compression, length, uncompressedLength);
     }
 }
