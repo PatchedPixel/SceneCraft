@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "icon": "favicon_logo.png",
+  "accessWidener": "${mod_id}.accesswidener",
+  "description": "${mod_description}",
+  "authors": [
+    "PatchedPixel"
+  ],
+  "contributors": [
+    "CrushedPixel (Original ReplayMod Team)",
+    "johni0702 (Original ReplayMod Team)"
+  ],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/scene-craft",
+    "issues": "https://github.com/PatchedPixel/SceneCraft/issues",
+    "sources": "https://github.com/PatchedPixel/SceneCraft"
+  },
+  "license": "${mod_license}",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "net.patchedpixel.scenecraft.platform.SceneCraftPlatform"
+    ],
+    "modmenu": [
+      "net.patchedpixel.scenecraft.platform.compat.ModMenuIntegration"
+    ],
+    "frex_flawless_frame": [
+      "net.patchedpixel.scenecraft.common.render.utils.FlawlessFrames"
+    ]
+  },
+  "mixins": [
+    "${mod_id}.mixins.json",
+    "${mod_id}.platform.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}
