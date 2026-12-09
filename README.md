@@ -1,3 +1,5 @@
+**Development notice:** SceneCraft 1.x will no longer receive bug fixes or support for new Minecraft versions. I'm currently doing a full rewrite of the mod (SceneCraft 2.0), with a new recording engine and file format, and support for the latest Minecraft versions will return with that release. There's no release date yet; I'll post progress updates on this page.
+
 <div align="center">
 
 # 🎬 SceneCraft
