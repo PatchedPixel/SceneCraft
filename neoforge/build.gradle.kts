@@ -1,7 +1,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
-    id("net.neoforged.moddev") version "2.0.148"
+    id("net.neoforged.moddev")
     id("com.gradleup.shadow")
     `maven-publish`
 }
@@ -9,41 +9,27 @@ plugins {
 evaluationDependsOn(":common")
 val common = project(":common")
 
-val modId = project.property("mod_id") as String
-val modVersion = project.property("mod_version") as String
-val modName = project.property("mod_name") as String
-val modDescription = project.property("mod_description") as String
-val modLicense = project.property("mod_license") as String
-val mcVersion = project.property("minecraft_version") as String
-val mcVersionRange = project.property("minecraft_version_range") as String
-val neoForgeVersion = project.property("neoforge_version") as String
-val neoForgeVersionRange = project.property("neoforge_version_range") as String
+fun prop(name: String): String = providers.gradleProperty(name).get()
+val modId = prop("mod_id")
 
 sourceSets.main {
     resources {
         srcDir("src/generated/resources")
-        exclude("src/generated/**/.cache")
+        exclude("**/.cache")
     }
 }
 
 neoForge {
-    version = neoForgeVersion
-    accessTransformers.from(common.file("src/main/resources/META-INF/accesstransformer.cfg"))
+    version = prop("neoforge_version")
+    //accessTransformers.from(common.file("src/main/resources/META-INF/accesstransformer.cfg"))
 
     runs {
-        create("client") {
-            client()
-            systemProperty("neoforge.enabledGameTestNamespaces", modId)
-        }
+        create("client") { client() }
         create("server") {
             server()
             programArgument("--nogui")
-            systemProperty("neoforge.enabledGameTestNamespaces", modId)
         }
-        create("gameTestServer") {
-            type = "gameTestServer"
-            systemProperty("neoforge.enabledGameTestNamespaces", modId)
-        }
+        create("gameTestServer") { type = "gameTestServer" }
         create("data") {
             clientData()
             programArguments.addAll(
@@ -54,6 +40,7 @@ neoForge {
             )
         }
         configureEach {
+            systemProperty("neoforge.enabledGameTestNamespaces", modId)
             systemProperty("neoforge.logging.markers", "REGISTRIES")
             logLevel = org.slf4j.event.Level.DEBUG
         }
@@ -70,31 +57,24 @@ neoForge {
 }
 
 repositories {
-    mavenCentral()
-    maven("https://api.modrinth.com/maven")
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeGroup("maven.modrinth") }
+    }
 }
 
 dependencies {
     compileOnly(common)
-    compileOnly("maven.modrinth:gvQqBUqZ:yFgsHdZQ")
 }
 
 tasks.processResources {
     dependsOn(common.tasks.named("processResources"))
-    val props = mapOf(
-        "mod_id" to modId,
-        "mod_version" to modVersion,
-        "mod_name" to modName,
-        "mod_description" to modDescription,
-        "mod_license" to modLicense,
-        "minecraft_version" to mcVersion,
-        "minecraft_version_range" to mcVersionRange,
-        "neoforge_version_range" to neoForgeVersionRange
-    )
+    val props = listOf(
+        "mod_id", "mod_version", "mod_name", "mod_description", "mod_license",
+        "minecraft_version", "minecraft_version_range", "neoforge_version_range"
+    ).associateWith { prop(it) }
     inputs.properties(props)
-    filesMatching("META-INF/neoforge.mods.toml") {
-        expand(props)
-    }
+    filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
 }
 
 tasks.named<ShadowJar>("shadowJar") {
@@ -103,17 +83,4 @@ tasks.named<ShadowJar>("shadowJar") {
 
 tasks.named<Jar>("sourcesJar") {
     from(common.sourceSets.main.get().allSource)
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("mavenJava") {
-            artifact(tasks.named("shadowJar"))
-        }
-    }
-    repositories {
-        maven {
-            url = uri(file("repo"))
-        }
-    }
 }

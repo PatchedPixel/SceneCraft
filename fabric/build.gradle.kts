@@ -1,7 +1,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.19.3"
+    id("net.fabricmc.fabric-loom")
     id("com.gradleup.shadow")
     `maven-publish`
 }
@@ -9,31 +9,26 @@ plugins {
 evaluationDependsOn(":common")
 val common = project(":common")
 
-val modId = project.property("mod_id") as String
-val modVersion = project.property("mod_version") as String
-val modName = project.property("mod_name") as String
-val modDescription = project.property("mod_description") as String
-val modLicense = project.property("mod_license") as String
-val mcVersion = project.property("minecraft_version") as String
-val loaderVersion = project.property("fabric_loader_version") as String
-val fabricApiVersion = project.property("fabric_api_version") as String
-val javaVersion = project.property("java_version") as String
+fun prop(name: String): String = providers.gradleProperty(name).get()
+val modId = prop("mod_id")
 
 repositories {
-    maven("https://api.modrinth.com/maven")
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeGroup("maven.modrinth") }
+    }
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:$mcVersion")
+    minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
 
-    implementation("net.fabricmc:fabric-loader:$loaderVersion")
-    implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
-
+    implementation("net.fabricmc:fabric-loader:${prop("fabric_loader_version")}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     implementation(common)
 
     // Test mod
-    implementation("maven.modrinth:mOgUt4GM:xckkBHD5")
-    implementation("maven.modrinth:eXts2L7r:lXytLqWj")
+    implementation("maven.modrinth:mOgUt4GM:xckkBHD5") // Mod Menu
+    implementation("maven.modrinth:eXts2L7r:lXytLqWj") // Text Placeholder API
 }
 
 loom {
@@ -52,20 +47,12 @@ tasks.processResources {
     from(common.tasks.named("processResources"))
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-    val props = mapOf(
-        "mod_id" to modId,
-        "version" to modVersion,
-        "mod_name" to modName,
-        "mod_description" to modDescription,
-        "mod_license" to modLicense,
-        "fabric_loader_version" to loaderVersion,
-        "minecraft_version" to mcVersion,
-        "java_version" to javaVersion
-    )
+    val props = listOf(
+        "mod_id", "mod_name", "mod_description", "mod_license",
+        "fabric_loader_version", "minecraft_version", "java_version"
+    ).associateWith { prop(it) } + ("version" to prop("mod_version"))
     inputs.properties(props)
-    filesMatching("fabric.mod.json") {
-        expand(props)
-    }
+    filesMatching("fabric.mod.json") { expand(props) }
 }
 
 tasks.named<ShadowJar>("shadowJar") {
@@ -78,18 +65,5 @@ tasks.named<ShadowJar>("shadowJar") {
 tasks.named<Jar>("sourcesJar") {
     from(common.sourceSets.main.get().allSource) {
         exclude("META-INF/accesstransformer.cfg")
-    }
-}
-
-publishing {
-    publications {
-        register<MavenPublication>("mavenJava") {
-            artifact(tasks.named("shadowJar"))
-        }
-    }
-    repositories {
-        maven {
-            url = uri(file("repo"))
-        }
     }
 }

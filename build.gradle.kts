@@ -1,27 +1,29 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.plugins.ide.idea.model.IdeaModel
 
 plugins {
     id("com.gradleup.shadow") version "9.2.2" apply false
+    id("net.neoforged.moddev") version "2.0.148" apply false
+    id("net.fabricmc.fabric-loom") version "1.19.3" apply false
 }
 
 tasks.named<Wrapper>("wrapper") {
     distributionType = Wrapper.DistributionType.BIN
 }
 
+fun prop(name: String): String = providers.gradleProperty(name).get()
+
 subprojects {
     apply(plugin = "java-library")
     apply(plugin = "idea")
 
-    val javaVersion = (project.property("java_version") as String).toInt()
-    val modId = project.property("mod_id") as String
-    val mcVersion = project.property("minecraft_version") as String
-    val libsPath = project.property("libs_path") as String
-    val lwjglVersion = project.property("lwjgl_version") as String
-    val jgltfVersion = project.property("jgltf_version") as String
-    val jacksonVersion = project.property("jackson_version") as String
+    val javaVersion = prop("java_version").toInt()
+    val libsPath = prop("libs_path")
 
-    group = project.property("mod_group") as String
-    version = project.property("mod_version") as String
+    group = prop("mod_group")
+    version = prop("mod_version")
 
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(javaVersion))
@@ -34,10 +36,10 @@ subprojects {
     }
 
     tasks.withType<Jar>().configureEach {
-        archiveBaseName.set("$modId-${project.name}-$mcVersion")
+        archiveBaseName.set("${prop("mod_id")}-${project.name}-${prop("minecraft_version")}")
     }
 
-    extensions.configure<org.gradle.plugins.ide.idea.model.IdeaModel> {
+    extensions.configure<IdeaModel> {
         module {
             isDownloadSources = true
             isDownloadJavadoc = true
@@ -45,36 +47,30 @@ subprojects {
     }
 
     val shade = configurations.create("shade")
-    configurations.named("implementation") {
-        extendsFrom(shade)
-    }
+    configurations.named("implementation") { extendsFrom(shade) }
 
     dependencies {
-        fun shadeWithoutTransitive(notation: String) {
-            val dependency = create(notation) as ModuleDependency
-            dependency.isTransitive = false
-            add("shade", dependency)
+        val lwjgl = prop("lwjgl_version")
+        val jgltf = prop("jgltf_version")
+        val jackson = prop("jackson_version")
+
+        listOf(
+            "", ":natives-windows", ":natives-windows-arm64",
+            ":natives-linux", ":natives-linux-arm64",
+            ":natives-macos", ":natives-macos-arm64"
+        ).forEach {
+            "shade"("org.lwjgl:lwjgl-tinyexr:$lwjgl$it") { isTransitive = false }
         }
 
-        shadeWithoutTransitive("org.lwjgl:lwjgl-tinyexr:$lwjglVersion")
         listOf(
-            "natives-windows",
-            "natives-windows-arm64",
-            "natives-linux",
-            "natives-linux-arm64",
-            "natives-macos",
-            "natives-macos-arm64"
-        ).forEach { shadeWithoutTransitive("org.lwjgl:lwjgl-tinyexr:$lwjglVersion:$it") }
-
-        add("shade", "com.googlecode.mp4parser:isoparser:1.1.22")
-
-        add("shade", "de.javagl:jgltf-model:$jgltfVersion")
-        add("shade", "de.javagl:jgltf-impl-v1:$jgltfVersion")
-        add("shade", "de.javagl:jgltf-impl-v2:$jgltfVersion")
-
-        add("shade", "com.fasterxml.jackson.core:jackson-core:$jacksonVersion")
-        add("shade", "com.fasterxml.jackson.core:jackson-annotations:$jacksonVersion")
-        add("shade", "com.fasterxml.jackson.core:jackson-databind:$jacksonVersion")
+            "com.googlecode.mp4parser:isoparser:${prop("isoparser_version")}",
+            "de.javagl:jgltf-model:$jgltf",
+            "de.javagl:jgltf-impl-v1:$jgltf",
+            "de.javagl:jgltf-impl-v2:$jgltf",
+            "com.fasterxml.jackson.core:jackson-core:$jackson",
+            "com.fasterxml.jackson.core:jackson-annotations:$jackson",
+            "com.fasterxml.jackson.core:jackson-databind:$jackson"
+        ).forEach { "shade"(it) }
     }
 
     pluginManager.withPlugin("com.gradleup.shadow") {
@@ -90,19 +86,22 @@ subprojects {
             relocate("de.javagl.jgltf", "$libsPath.jgltf")
             mergeServiceFiles()
 
-            exclude("META-INF/*.SF")
-            exclude("META-INF/*.DSA")
-            exclude("META-INF/*.RSA")
-            exclude("module-info.class")
-            exclude("META-INF/versions/*/module-info.class")
+            exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+            exclude("module-info.class", "META-INF/versions/*/module-info.class")
         }
 
-        tasks.named<Jar>("jar") {
-            archiveClassifier.set("slim")
-        }
+        tasks.named<Jar>("jar") { archiveClassifier.set("slim") }
+        tasks.named("build") { dependsOn("shadowJar") }
+    }
 
-        tasks.named("build") {
-            dependsOn("shadowJar")
+    pluginManager.withPlugin("maven-publish") {
+        extensions.configure<PublishingExtension> {
+            publications.register<MavenPublication>("mavenJava") {
+                artifact(tasks.named("shadowJar"))
+            }
+            repositories {
+                maven { url = uri(layout.projectDirectory.dir("repo")) }
+            }
         }
     }
 }
