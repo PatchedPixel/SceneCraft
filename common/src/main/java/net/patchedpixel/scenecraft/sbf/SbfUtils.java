@@ -27,17 +27,17 @@ public final class SbfUtils {
     }
 
     public static SbfHeader readFileHeader(DataInputStream in) throws IOException {
-        byte[] header = new byte[SbfFormat.HEADER_BODY_SIZE];
-        in.readFully(header);
+        byte[] headerBytes = new byte[SbfFormat.HEADER_BODY_SIZE];
+        in.readFully(headerBytes);
         int storedCrc = in.readInt();
 
         CRC32 crc = new CRC32();
-        crc.update(header);
+        crc.update(headerBytes);
         if((int) crc.getValue() != storedCrc) {
-            throw new IOException("Corrupt CRC32 data");
+            throw new IOException("Corrupt file header: CRC32 mismatch");
         }
 
-        DataInputStream body = new DataInputStream(new ByteArrayInputStream(header));
+        DataInputStream body = new DataInputStream(new ByteArrayInputStream(headerBytes));
         byte[] magic = new byte[SbfFormat.MAGIC.length];
         body.readFully(magic);
         if(!Arrays.equals(magic, SbfFormat.MAGIC)) {
@@ -62,9 +62,9 @@ public final class SbfUtils {
     }
 
     public static RecordHeader readRecordDataHeader(DataInputStream in) throws IOException {
-        byte[] type = new byte[5];
-        in.readFully(type);
-        String dataType = new String(type, StandardCharsets.US_ASCII);
+        byte[] typeBytes = new byte[5];
+        in.readFully(typeBytes);
+        String dataType = new String(typeBytes, StandardCharsets.US_ASCII);
         int compression = in.readUnsignedByte();
         int length = in.readInt();
         int uncompressedLength = in.readInt();
