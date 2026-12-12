@@ -13,13 +13,16 @@ public final class SbfReader {
         DataInputStream crcIn = new DataInputStream(new CheckedInputStream(in, crc));
 
         RecordHeader header = SbfUtils.readRecordDataHeader(crcIn);
+        if(header.length() > SbfFormat.MAX_RECORD_PAYLOAD_LENGTH) {
+            throw new IOException("Record payload payload too large: " + header.length());
+        }
 
         byte[] payload = new byte[header.length()];
         crcIn.readFully(payload);
 
         int storedCrc = in.readInt();
         if((int) crc.getValue() != storedCrc) {
-            throw new IOException("Corrupt record data: CRC mismatch");
+            throw new IOException("Corrupt record payload: CRC mismatch");
         }
 
         return new RecordData(header, payload);
