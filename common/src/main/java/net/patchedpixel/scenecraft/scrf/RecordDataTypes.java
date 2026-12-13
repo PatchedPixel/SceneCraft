@@ -2,6 +2,9 @@ package net.patchedpixel.scenecraft.scrf;
 
 import java.nio.charset.StandardCharsets;
 
+/**
+ * List of allowed record data type
+ */
 public enum RecordDataTypes {
     CHUNK("CHUNK"),
     BLOCK("BLOCK"),

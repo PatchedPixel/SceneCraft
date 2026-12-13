@@ -8,13 +8,9 @@ public final class SbfFormat {
     };
 
     public static final int FORMAT_VERSION = 1;
-
     public static final int HEADER_BODY_SIZE = MAGIC.length + 2 + 2 + 4 + 1;
-
     public static final int HEADER_SIZE = HEADER_BODY_SIZE + 4;
-
     public static final int MAX_RECORD_PAYLOAD_LENGTH = 16 * 1024 * 1024;
-
     public static final int COMPRESSION_NONE = 0;
     public static final int COMPRESSION_ZSTD = 1;
 }

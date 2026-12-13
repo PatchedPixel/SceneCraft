@@ -35,14 +35,14 @@ public final class SbfUtils {
 
         CRC32 crc = new CRC32();
         crc.update(headerBytes);
-        if((int) crc.getValue() != storedCrc) {
+        if ((int) crc.getValue() != storedCrc) {
             throw new IOException("Corrupt file header: CRC32 mismatch");
         }
 
         DataInputStream body = new DataInputStream(new ByteArrayInputStream(headerBytes));
         byte[] magic = new byte[SbfFormat.MAGIC.length];
         body.readFully(magic);
-        if(!Arrays.equals(magic, SbfFormat.MAGIC)) {
+        if (!Arrays.equals(magic, SbfFormat.MAGIC)) {
             throw new IOException("Not SBF file");
         }
 

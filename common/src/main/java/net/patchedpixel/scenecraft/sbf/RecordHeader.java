@@ -12,13 +12,13 @@ public record RecordHeader(
 ) {
     public RecordHeader {
         Objects.requireNonNull(type, "Record type is null");
-        if(compression > SbfFormat.COMPRESSION_ZSTD || compression < 0) {
+        if (compression > SbfFormat.COMPRESSION_ZSTD || compression < 0) {
             throw new IllegalArgumentException("Invalid compression mode: " + compression);
         }
-        if(length < 0) {
+        if (length < 0) {
             throw new IllegalArgumentException("Invalid length: " + length);
         }
-        if(uncompressedLength < 0) {
+        if (uncompressedLength < 0) {
             throw new IllegalArgumentException("Invalid uncompressed length: " + uncompressedLength);
         }
     }

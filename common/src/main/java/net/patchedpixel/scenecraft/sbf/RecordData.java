@@ -5,10 +5,10 @@ public record RecordData(
         byte[] payload
 ) {
     public RecordData {
-        if(header == null) {
+        if (header == null) {
             throw new NullPointerException("Record header is null");
         }
-        if(payload == null) {
+        if (payload == null) {
             throw new NullPointerException("Record payload is null");
         }
     }
